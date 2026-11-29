@@ -39,6 +39,7 @@ fetch_mac() { # kind ff_zip fp_zip ff_sha fp_sha
   echo "下载 $kind FFmpeg/ffprobe ..."
   curl -sSfL --retry 3 -o "$dir-ffmpeg.zip" "$2"
   curl -sSfL --retry 3 -o "$dir-ffprobe.zip" "$3"
+  mkdir -p "$dir/ff" "$dir/fp"
   unzip -oq "$dir-ffmpeg.zip" -d "$dir/ff"
   unzip -oq "$dir-ffprobe.zip" -d "$dir/fp"
   verify "$(sha256_file "$dir/ff/ffmpeg")" "$4" "ffmpeg（$kind）"
