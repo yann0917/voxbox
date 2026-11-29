@@ -2,6 +2,7 @@ package qingmusic
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -109,6 +110,36 @@ func TestParseQsSearchResponse(t *testing.T) {
 func TestParseQsSearchResponseError(t *testing.T) {
 	if _, err := parseQsSearchResponse([]byte(`{"status_code":20001,"status_msg":"审核中"}`)); err == nil {
 		t.Fatal("非 0 status_code 应报错")
+	}
+	// 风控软拦（200+空体）要报业务错误，不能落进 JSON 解析错误里误导排查。
+	_, err := parseQsSearchResponse(nil)
+	if err == nil || !errors.Is(err, errQsBlocked) {
+		t.Fatalf("空 body 应返回 errQsBlocked，得到 %v", err)
+	}
+}
+
+// 空响应重试一次：第一次空 body，第二次正常返回。
+func TestSearchQsRetriesOnBlocked(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls == 1 {
+			return // 200 + 空体
+		}
+		w.Write([]byte(`{"status_code":0,"data":[{"items":[{"entity":{"track":{"id":"7","name":"n"}}}]}]}`))
+	}))
+	defer srv.Close()
+
+	oldBase := qsAPIBase
+	qsAPIBase = srv.URL
+	defer func() { qsAPIBase = oldBase }()
+
+	tracks, err := NewSearcher().Search(context.Background(), SourceQs, "hello", 1)
+	if err != nil {
+		t.Fatalf("重试后应成功: %v", err)
+	}
+	if calls != 2 || len(tracks) != 1 || tracks[0].Rid != "7" {
+		t.Fatalf("calls=%d tracks=%+v", calls, tracks)
 	}
 }
 

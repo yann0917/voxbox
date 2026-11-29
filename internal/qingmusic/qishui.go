@@ -17,8 +17,10 @@ package qingmusic
 // 上游错误处理，不影响其他音源。
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -139,28 +141,39 @@ func qsSearchURL(keyword string, page int, now time.Time) string {
 	return qsAPIBase + qsSearchURI + "?" + qsSearchQuery(keyword, page, now)
 }
 
+// errQsBlocked 上游风控软拦（HTTP 200 + 空 body）时返回的业务错误。
+// 空响应多为瞬态，searchQs 会据此重试一次。
+var errQsBlocked = errors.New("qingmusic: 汽水音乐搜索暂时不可用，请稍后重试")
+
 // searchQsMusic 汽水搜索实现；空关键词不发请求（返回空结果）。
 func (s *Searcher) searchQs(ctx context.Context, keyword string, page int) ([]Track, error) {
 	if strings.TrimSpace(keyword) == "" {
 		return nil, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, qsSearchURL(keyword, page, time.Now()), nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", qsUserAgent)
-	req.Header.Set("content-type", "application/json; charset=UTF-8")
-	// Accept-Encoding 不显式设：Go Transport 会自动带 gzip 并透明解压。
+	// 风控软拦（200+空体）多为瞬态：命中后重建请求（换新 _rticket）再试一次。
+	for attempt := 0; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, qsSearchURL(keyword, page, time.Now()), nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", qsUserAgent)
+		req.Header.Set("content-type", "application/json; charset=UTF-8")
+		// Accept-Encoding 不显式设：Go Transport 会自动带 gzip 并透明解压。
 
-	body, err := s.do(ctx, req)
-	if err != nil {
-		return nil, err
+		body, err := s.do(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		tracks, err := parseQsSearchResponse(body)
+		if err == nil || attempt > 0 || !errors.Is(err, errQsBlocked) || ctx.Err() != nil {
+			return tracks, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(700 * time.Millisecond):
+		}
 	}
-	tracks, err := parseQsSearchResponse(body)
-	if err != nil {
-		return nil, err
-	}
-	return tracks, nil
 }
 
 // qsSearchWire 汽水搜索响应的线上结构。
@@ -226,6 +239,11 @@ func (it qsSearchItem) trackOf() *qsTrack {
 
 // parseQsSearchResponse 线上结构 → Track 列表。
 func parseQsSearchResponse(body []byte) ([]Track, error) {
+	if len(bytes.TrimSpace(body)) == 0 {
+		// 上游风控的软拦形态：HTTP 200 + 空 body。按业务失败报，
+		// 而不是落到 JSON 解析错误里误导排查。
+		return nil, errQsBlocked
+	}
 	var wire qsSearchWire
 	if err := json.Unmarshal(body, &wire); err != nil {
 		return nil, fmt.Errorf("qingmusic: qs 响应解析失败: %w", err)
