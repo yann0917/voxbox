@@ -3,31 +3,33 @@
 # src-tauri/binaries/（打包时 bundler 去掉 target-triple 后缀，与 voxbox 同目录）。
 #
 # 用法：fetch-ffmpeg.sh <target-triple>
-#   aarch64-apple-darwin / x86_64-apple-darwin：本脚本处理（osxexperts.net，
-#     ffmpeg.org 官方下载页指向的 macOS 静态构建源；官方公布的是解压后二进制的哈希）
-#   x86_64-pc-windows-msvc：由 CI 的 PowerShell 步骤处理（BtbN/FFmpeg-Builds，
-#     哈希为 zip 整包，见 .github/workflows/desktop-release.yml）——本脚本不覆盖。
+#   aarch64-apple-darwin / x86_64-apple-darwin：本脚本处理
+#   x86_64-pc-windows-msvc：由 CI 的 PowerShell 步骤处理——本脚本不覆盖。
 #
-# 哈希人工钉死：上游 URL 是滚动更新型，若 CI/本地报哈希不符，说明上游已换版本，
-# 需重新下载核对并更新下表（变更即一次人工审计）。
+# 下载源是本仓库的 GitHub Release（ffmpeg-static-deps）自托管中转：上游
+# osxexperts.net 是滚动删除旧构建的源，直接钉上游 URL 会随上游发版 404
+# （0.3.5/0.3.9/0.4.0 三次踩坑）。升级流程见 desktop/publish-ffmpeg.sh：
+# 人工核对上游新哈希 → 上传自托管 Release → 重钉下方哈希。
 set -euo pipefail
 
 triple="${1:?用法: fetch-ffmpeg.sh <target-triple>}"
 bin_dir="$(cd "$(dirname "$0")/src-tauri/binaries" && pwd)"
 mkdir -p "$bin_dir"
 
+# 自托管中转 Release（资产由 publish-ffmpeg.sh 人工审计后上传）。
+deps_base="https://github.com/yann0917/voxbox/releases/download/ffmpeg-static-deps"
+
 case "$triple" in
   aarch64-apple-darwin)
-    # 0.4.0 重钉（2026-11-29）:上游把 ffmpeg902arm.zip（9.0.2）换版为 ffmpeg91arm.zip（9.1）,
-    # 旧 URL 已下线致 CI curl 56/404;哈希本机实测吻合
-    ff_zip="https://www.osxexperts.net/ffmpeg91arm.zip"
-    fp_zip="https://www.osxexperts.net/ffprobe91arm.zip"
+    # 0.4.0 重钉（2026-11-29）:上游 osxexperts 换版 9.1,哈希本机实测吻合
+    ff_zip="$deps_base/ffmpeg91arm.zip"
+    fp_zip="$deps_base/ffprobe91arm.zip"
     ff_sha="f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f"
     fp_sha="a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0"
     ;;
   x86_64-apple-darwin)
-    ff_zip="https://www.osxexperts.net/ffmpeg80intel.zip"
-    fp_zip="https://www.osxexperts.net/ffprobe80intel.zip"
+    ff_zip="$deps_base/ffmpeg80intel.zip"
+    fp_zip="$deps_base/ffprobe80intel.zip"
     ff_sha="df3f1e3facdc1ae0ad0bd898cdfb072fbc9641bf47b11f172844525a05db8d11"
     fp_sha="5228e651e2bd67bb55819b27f6138351587b16d2b87446007bf35b7cf930d891"
     ;;
