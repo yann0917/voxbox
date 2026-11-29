@@ -18,12 +18,12 @@ mkdir -p "$bin_dir"
 
 case "$triple" in
   aarch64-apple-darwin)
-    # 0.3.9 重钉（2026-11-18）:上游把 ffmpeg9arm.zip 换版为 ffmpeg902arm.zip（9.0.2,
-    # 旧 URL 已下线致 CI curl 18）;哈希与 osxexperts 公布值本机实测吻合
-    ff_zip="https://www.osxexperts.net/ffmpeg902arm.zip"
-    fp_zip="https://www.osxexperts.net/ffprobe902arm.zip"
-    ff_sha="6deb2860c3dc0c08e0f96bab119196c024103046fa3cc7ef72e3a77797d8553c"
-    fp_sha="8d56278ec2ba80f35138e7dceccb1a72eff951156691d8c733066ebd7628d3f2"
+    # 0.4.0 重钉（2026-11-29）:上游把 ffmpeg902arm.zip（9.0.2）换版为 ffmpeg91arm.zip（9.1）,
+    # 旧 URL 已下线致 CI curl 56/404;哈希本机实测吻合
+    ff_zip="https://www.osxexperts.net/ffmpeg91arm.zip"
+    fp_zip="https://www.osxexperts.net/ffprobe91arm.zip"
+    ff_sha="f3cc9de031a39020b7285a62667b951949a0377483b7cbf708c7126234fda34f"
+    fp_sha="a663dbfafcd144f441834bc4af50077ccb969b635775612e5eddb6574f2caed0"
     ;;
   x86_64-apple-darwin)
     ff_zip="https://www.osxexperts.net/ffmpeg80intel.zip"
