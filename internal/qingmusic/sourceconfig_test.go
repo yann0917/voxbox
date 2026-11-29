@@ -201,7 +201,7 @@ func TestParseRealWorldConfig(t *testing.T) {
 // （复刻 App 的 #11849「{音源名}搜索接口不可用」）。
 func TestSearcherRegistry(t *testing.T) {
 	s := NewSearcher()
-	for _, name := range []string{SearchAPIFetch, SearchAPIKg, SearchAPIWy, SearchAPITx, SearchAPIMg} {
+	for _, name := range []string{SearchAPIFetch, SearchAPIKg, SearchAPIWy, SearchAPITx, SearchAPIMg, SearchAPIQs} {
 		if !s.HasAPI(name) {
 			t.Errorf("%s 应该已注册", name)
 		}
@@ -210,7 +210,7 @@ func TestSearcherRegistry(t *testing.T) {
 	if s.HasAPI(SearchAPIBili) {
 		t.Error("biliSearchMusic 尚未实现，不该出现在注册表里")
 	}
-	if got, want := len(s.APIs()), 5; got != want {
+	if got, want := len(s.APIs()), 6; got != want {
 		t.Fatalf("已注册 %d 个，期望 %d: %v", got, want, s.APIs())
 	}
 
@@ -467,10 +467,10 @@ func TestLoadMissingReturnsErrNoSourceConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadSourceConfigOrExample 不该报错: %v", err)
 	}
-	if len(ex.Lines) != 6 {
-		t.Fatalf("示例表应有 6 个平台，得到 %d", len(ex.Lines))
+	if len(ex.Lines) != 7 {
+		t.Fatalf("示例表应有 7 个平台，得到 %d", len(ex.Lines))
 	}
-	for _, id := range []string{SourceKw, SourceKg, SourceWy, SourceTx, SourceBili, SourceMg} {
+	for _, id := range []string{SourceKw, SourceKg, SourceWy, SourceTx, SourceQs, SourceBili, SourceMg} {
 		if !ex.Enabled(id) {
 			t.Fatalf("%s 在示例表里应为启用", id)
 		}

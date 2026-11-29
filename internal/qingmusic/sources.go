@@ -48,6 +48,7 @@ const (
 	SearchAPIWy    = "wySearchMusic"
 	SearchAPITx    = "txSearchMusic"
 	SearchAPIMg    = "mgSearchMusic"
+	SearchAPIQs    = "searchQsMusic"   // 汽水音乐（v1.4.1 新增线路）
 	SearchAPIBili  = "biliSearchMusic" // 尚未实现
 )
 
@@ -77,6 +78,7 @@ func (s *Searcher) registerBuiltins() {
 	s.Register(SearchAPIWy, s.searchWy)
 	s.Register(SearchAPITx, s.searchTx)
 	s.Register(SearchAPIMg, s.searchMg)
+	s.Register(SearchAPIQs, s.searchQs)
 }
 
 // Register 挂一个 searchApi 实现。传 nil 表示注销（用于「知道这个 API 名但没实现」）。
@@ -152,6 +154,8 @@ func (s *Searcher) Search(ctx context.Context, source, keyword string, page int)
 		api = SearchAPITx
 	case SourceMg:
 		api = SearchAPIMg
+	case SourceQs:
+		api = SearchAPIQs
 	case SourceBili:
 		api = SearchAPIBili
 	default:

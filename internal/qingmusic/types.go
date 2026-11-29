@@ -106,6 +106,7 @@ const (
 	LevelJYEffect  = "jyeffect"
 	LevelJYMaster  = "jymaster"
 	LevelClear     = "clear"
+	LevelSur       = "sur" // 臻品全景声
 	LevelBili192   = "bili192"
 )
 
@@ -115,6 +116,7 @@ const (
 //	standard  128kbps      exhigh   320kbps     lossless FLAC
 //	hires     FLAC         jymaster Master      sky      Spatial
 //	jyeffect  Surround     bili192  约192kbps · M4A
+//	sur       臻品全景声 FLAC
 func LevelLabel(level string) (label, bitrate string) {
 	switch level {
 	case LevelStandard:
@@ -131,6 +133,8 @@ func LevelLabel(level string) (label, bitrate string) {
 		return "空间音频", "Spatial"
 	case LevelJYEffect:
 		return "环绕声", "Surround"
+	case LevelSur:
+		return "臻品全景声", "FLAC"
 	case LevelBili192:
 		return "B站音质", "约192kbps · M4A"
 	case LevelAtmos:
@@ -157,6 +161,7 @@ var levelRank = map[string]int{
 	LevelHires:     40,
 	LevelSky:       45,
 	LevelJYEffect:  46,
+	LevelSur:       46,
 	LevelMaster:    50,
 	LevelJYMaster:  50,
 	LevelAtmos:     55,
@@ -173,6 +178,7 @@ const (
 	SourceWy   = "wy"   // 网易云
 	SourceTx   = "tx"   // QQ 音乐
 	SourceMg   = "mg"   // 咪咕
+	SourceQs   = "qs"   // 汽水音乐
 	SourceBili = "bili" // B 站
 )
 
