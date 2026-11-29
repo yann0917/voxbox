@@ -34,16 +34,17 @@ verify() { # got want what
 
 # macOS：zip 无官方整包哈希，解包后按官方公布的二进制哈希核对
 fetch_mac() { # kind ff_zip fp_zip ff_sha fp_sha
-  local kind="$2" dir="$tmp/$kind"
+  local kind="$1"
+  local dir="$tmp/$kind"
   echo "下载 $kind FFmpeg/ffprobe ..."
-  curl -sSfL --retry 3 -o "$dir-ffmpeg.zip" "$3"
-  curl -sSfL --retry 3 -o "$dir-ffprobe.zip" "$4"
+  curl -sSfL --retry 3 -o "$dir-ffmpeg.zip" "$2"
+  curl -sSfL --retry 3 -o "$dir-ffprobe.zip" "$3"
   unzip -oq "$dir-ffmpeg.zip" -d "$dir/ff"
   unzip -oq "$dir-ffprobe.zip" -d "$dir/fp"
-  verify "$(sha256_file "$dir/ff/ffmpeg")" "$5" "ffmpeg（$kind）"
-  verify "$(sha256_file "$dir/fp/ffprobe")" "$6" "ffprobe（$kind）"
-  cp "$dir-ffmpeg.zip" "$tmp/$(basename "$3")"
-  cp "$dir-ffprobe.zip" "$tmp/$(basename "$4")"
+  verify "$(sha256_file "$dir/ff/ffmpeg")" "$4" "ffmpeg（$kind）"
+  verify "$(sha256_file "$dir/fp/ffprobe")" "$5" "ffprobe（$kind）"
+  cp "$dir-ffmpeg.zip" "$tmp/$(basename "$2")"
+  cp "$dir-ffprobe.zip" "$tmp/$(basename "$3")"
   echo "  $kind 哈希核对通过"
 }
 
