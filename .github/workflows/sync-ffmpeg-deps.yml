@@ -1,0 +1,19 @@
+name: sync-ffmpeg-deps
+# FFmpeg 静态构建自托管中转的 CI 入口：与 desktop/publish-ffmpeg.sh 同一份逻辑。
+# 本机连不上 GitHub 资产 CDN（或省带宽）时在 Actions 里跑这个——runner 到上游
+# 是快管道。上游清单在 desktop/ffmpeg-deps.env（升级时人工审计改它）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载核对上游构建并上传自托管 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash desktop/publish-ffmpeg.sh
