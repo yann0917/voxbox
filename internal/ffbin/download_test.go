@@ -193,3 +193,33 @@ func TestInstallDarwinBinInSubdir(t *testing.T) {
 		t.Fatalf("ffmpeg 未落位: %v", err)
 	}
 }
+
+func TestExtractWinBinaries(t *testing.T) {
+	// BtbN win 整包结构：exe 藏在 <版本目录>/bin/ 下，zip 里还有 ffplay 等干扰项
+	zip1 := zipBytes(t, map[string]string{
+		"ffmpeg-n8.1.3-win64-gpl/bin/ffmpeg.exe":  "ff-body",
+		"ffmpeg-n8.1.3-win64-gpl/bin/ffprobe.exe": "fp-body",
+		"ffmpeg-n8.1.3-win64-gpl/bin/ffplay.exe":  "decoy",
+		"ffmpeg-n8.1.3-win64-gpl/doc/README.txt":  "doc",
+	})
+	winZip := filepath.Join(t.TempDir(), "ffmpeg-win64.zip")
+	if err := os.WriteFile(winZip, zip1, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := extractWinBinaries(winZip, dir); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"ffmpeg.exe": "ff-body", "ffprobe.exe": "fp-body"} {
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("%s 未提取: %v", name, err)
+		}
+		if string(got) != want {
+			t.Fatalf("%s 内容不符", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "ffplay.exe")); err == nil {
+		t.Fatalf("ffplay 是干扰项，不应提取")
+	}
+}
