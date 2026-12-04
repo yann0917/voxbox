@@ -4,6 +4,7 @@ import { PageHeader, Tabs, type TabItem } from "../../ui";
 import MixerPanel from "./MixerPanel";
 import ClipPanel from "./ClipPanel";
 import DuckPanel from "./DuckPanel";
+import FFmpegGate from "../FFmpegGate";
 
 type TabKey = "mixer" | "clip" | "duck";
 
@@ -40,6 +41,8 @@ export default function PostPage() {
         description="混音台 / 切高潮 / 口播闪避：本地处理，离线可用"
         actions={<span className="micro">三个面板 · 离线可用</span>}
       />
+
+      <FFmpegGate />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Tabs items={TAB_ITEMS} value={tab} onChange={switchTab} />

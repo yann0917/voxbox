@@ -19,8 +19,11 @@ import (
 type Config struct {
 	Server  ServerConfig
 	DataDir string
-	Volc    VolcConfig
-	Storage StorageConfig
+	// FFmpegDir FFmpeg 所在目录（自定义解析链最高优先级），空=自动解析
+	// （系统 PATH → 常见安装位置 → 应用托管目录），见 internal/ffbin。
+	FFmpegDir string
+	Volc      VolcConfig
+	Storage   StorageConfig
 	// StorageChannels 各存储类型各自独立的完整配置（键=provider 名，如 "tos"）。
 	// Storage 是其选中项的拍平视图：切换启用类型互不覆盖，切回即恢复。
 	StorageChannels map[string]StorageConfig
@@ -281,8 +284,9 @@ func newFileViper() *viper.Viper {
 func configFromViper(v *viper.Viper) *Config {
 	st := storageFromViper(v)
 	return &Config{
-		Server:  ServerConfig{Port: v.GetInt("server.port"), Host: v.GetString("server.host")},
-		DataDir: v.GetString("data_dir"),
+		Server:    ServerConfig{Port: v.GetInt("server.port"), Host: v.GetString("server.host")},
+		DataDir:   v.GetString("data_dir"),
+		FFmpegDir: strings.TrimSpace(v.GetString("ffmpeg_dir")),
 		Volc: VolcConfig{
 			Speech: SpeechConfig{
 				AppID:       v.GetString("volc.speech.app_id"),
@@ -484,6 +488,7 @@ func List() ([]KV, error) {
 		{"server.port", fmt.Sprint(cfg.Server.Port)},
 		{"server.host", cfg.Server.Host},
 		{"data_dir", cfg.DataDir},
+		{"ffmpeg_dir", cfg.FFmpegDir},
 		{"storage.provider", cfg.Storage.Provider},
 		{"assistant.default_model", cfg.Assistant.DefaultModel},
 		{"translate.deeplx_url", cfg.Translate.DeepLXURL},

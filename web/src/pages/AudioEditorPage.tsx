@@ -27,6 +27,7 @@ import { formatTime, loadPeaks } from "../lib/player";
 import { useTaskEvents } from "../lib/ws";
 import { FileDrop } from "../components/FileDrop";
 import { ArtifactRow } from "../components/ArtifactRow";
+import FFmpegGate from "./FFmpegGate";
 import {
   Button,
   Card,
@@ -230,6 +231,8 @@ export default function AudioEditorPage() {
         title="音频剪辑"
         description="本地剪辑九件套：切割 / 剪静音 / 合并 / 变调变速 / 乐调与 BPM 查询 / 均衡器 / 音量响度 / 淡入淡出 / 倒放。"
       />
+
+      <FFmpegGate />
 
       <Card>
         <CardHeader title="工具" icon={<SlidersHorizontal size={15} strokeWidth={1.75} />} />

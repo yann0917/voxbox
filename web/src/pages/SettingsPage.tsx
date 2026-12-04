@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
@@ -38,6 +39,7 @@ import PronunciationSection from "./PronunciationSection";
 import GlossarySection from "./GlossarySection";
 import AssistantModelCard from "./AssistantModelCard";
 import DataDirCard from "./DataDirCard";
+import FFmpegCard from "./FFmpegCard";
 
 /** test-connection 响应：results 逐卡回 name/ok/message，storage 独立段。 */
 interface ConnResult {
@@ -213,8 +215,21 @@ function ProviderCardForm({ card, onSaved }: { card: ProviderShape; onSaved: () 
 
 type SettingsTab = "cloud" | "local" | "pronunciation" | "glossary";
 
+const TAB_KEYS: SettingsTab[] = ["cloud", "local", "pronunciation", "glossary"];
+
 export default function SettingsPage() {
-  const [tab, setTab] = useState<SettingsTab>("cloud");
+  // Tab 走查询参数（/settings?tab=local）：各页 FFmpegGate 横幅「前往设置」的深链入口
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab: SettingsTab = TAB_KEYS.includes(tabParam as SettingsTab)
+    ? (tabParam as SettingsTab)
+    : "cloud";
+  const switchTab = (v: SettingsTab) => {
+    const next = new URLSearchParams(params);
+    if (v === "cloud") next.delete("tab");
+    else next.set("tab", v);
+    setParams(next, { replace: true });
+  };
   const { data, isLoading, refetch } = useSettings();
   const qc = useQueryClient();
   const cloud = (data?.providers ?? []).filter((p) => p.kind === "cloud");
@@ -300,7 +315,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title="设置" description="云端服务凭证与本地环境，保存即时生效" />
       <div className="mb-4">
-        <Tabs items={TABS} value={tab} onChange={setTab} />
+        <Tabs items={TABS} value={tab} onChange={switchTab} />
       </div>
 
       {tab === "cloud" ? (
@@ -471,6 +486,8 @@ export default function SettingsPage() {
         <div className="space-y-4">
           {/* 数据保存位置置顶：改目录要停服务搬数据，先于本地模型区看到迁移口径 */}
           <DataDirCard />
+
+          <FFmpegCard />
 
           <LocalModelsSection />
           {local.map((p) => (

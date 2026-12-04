@@ -32,9 +32,7 @@
       "icons/icon.png"
     ],
     "externalBin": [
-      "binaries/voxbox",
-      "binaries/ffmpeg",
-      "binaries/ffprobe"
+      "binaries/voxbox"
     ],
     "macOS": {
       "entitlements": "src-tauri/Entitlements.plist"

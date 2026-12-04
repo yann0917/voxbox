@@ -24,6 +24,7 @@ import {
   useToast,
 } from "../ui";
 import { FileDrop } from "../components/FileDrop";
+import FFmpegGate from "./FFmpegGate";
 
 /** 与后端 internal/subtitle.Segment / subtitle.Style 对齐 */
 interface SubSeg {
@@ -422,6 +423,8 @@ export default function SubtitlesPage() {
         title="字幕工坊"
         description="分句时间戳转样式化字幕：SRT/ASS 导出、卡拉 OK 逐字渲染（本地转换，不消耗额度）"
       />
+
+      <FFmpegGate />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* 左：导入 */}

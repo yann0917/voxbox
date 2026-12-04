@@ -10,7 +10,7 @@
 # CDN 时可在 GitHub Actions 里跑（workflow sync-ffmpeg-deps，同款逻辑）：
 #   1. 改 ffmpeg-deps.env 的 URL 与哈希（哈希须与上游公布值核对——人工审计点）
 #   2. 本机跑本脚本，或 Actions 里 dispatch sync-ffmpeg-deps
-#   3. 同步更新 fetch-ffmpeg.sh（macOS）与 desktop-release.yml（Windows）的哈希
+#   3. 同步更新 internal/ffbin/download.go（manifestFor，应用内一键下载的钉值）
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -73,4 +73,4 @@ gh release upload "$RELEASE_TAG" --clobber \
   "$tmp/$(basename "$INTEL_FP_ZIP")" \
   "$tmp/$(basename "$WIN_ZIP")"
 echo "已上传 5 件资产到 Release $RELEASE_TAG"
-echo "后续：fetch-ffmpeg.sh / desktop-release.yml 的哈希照旧（本清单升级时才需要重钉）。"
+echo "后续：internal/ffbin/download.go 的 manifestFor 哈希照旧（本清单升级时才需要重钉）。"
