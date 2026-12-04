@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/yann0917/voxbox/internal/config"
+	"github.com/yann0917/voxbox/internal/ffbin"
 	"github.com/yann0917/voxbox/internal/localmodel"
 	"github.com/yann0917/voxbox/internal/localruntime"
 	"github.com/yann0917/voxbox/internal/objectstorage"
@@ -56,6 +57,11 @@ type Service struct {
 
 	// ttsRuntime 本地合成引擎(audiocpp_server)生命周期管理:Close 时回收子进程。
 	ttsRuntime *localruntime.TTSRuntime
+
+	// ffdl FFmpeg 托管下载器(设置页一键下载);解析状态走 ffCache 短 TTL,见 ffmpeg.go。
+	ffdl    *ffbin.Downloader
+	ffMu    sync.Mutex
+	ffCache *ffmpegCache
 
 	// storageMu 守护对象存储客户端的替换（Web 保存存储配置 / 配置文件监听热更新）。
 	// 任务提交经 Engine.SetStorageClient 的 getter 取当前客户端，进行中任务不受替换影响。
@@ -146,6 +152,7 @@ func newWithRoot(cfg *config.Config) (*Service, error) {
 	s.ttsRuntime = ttsRuntime
 	s.cfg.Store(cfg)
 	s.rebuildStorageClient(cfg.Storage)
+	s.initFFmpeg() // 首次解析即完成 PATH 注入，任务工具与 serve 全链共用
 	return s, nil
 }
 
@@ -261,7 +268,9 @@ func (s *Service) ReloadDiskConfig(disk *config.Config) {
 	nc.Storage = disk.Storage
 	nc.StorageChannels = disk.StorageChannels
 	nc.Assistant = disk.Assistant
+	nc.FFmpegDir = disk.FFmpegDir // 自定义 FFmpeg 目录热应用（重解析+PATH 重注入随下次查询完成）
 	s.cfg.Store(&nc)
+	s.InvalidateFFmpegCache()
 	// 逐卡热重注册：volcengine 与 mediakit 两卡共用 volcengine.ReRegisterAll 会重复执行
 	// 一次——Registry.Replace 幂等、重建实例无副作用，不为此去重。
 	for _, c := range providerCards() {

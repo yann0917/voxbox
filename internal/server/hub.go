@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	"github.com/yann0917/voxbox/internal/ffbin"
 	"github.com/yann0917/voxbox/internal/localmodel"
 	"github.com/yann0917/voxbox/internal/task"
 )
@@ -86,6 +87,19 @@ func (h *Hub) NotifyModel(ev localmodel.Event) {
 	h.broadcast(raw)
 }
 
+// NotifyFFmpeg 广播 FFmpeg 托管下载进度事件(与 model 事件同通道不同 type,
+// 前端据此更新设置卡与各页横幅的 /api/ffmpeg 缓存)。
+func (h *Hub) NotifyFFmpeg(ev ffbin.Prog) {
+	raw, err := json.Marshal(struct {
+		Type string `json:"type"`
+		ffbin.Prog
+	}{Type: "ffmpeg", Prog: ev})
+	if err != nil {
+		return
+	}
+	h.broadcast(raw)
+}
+
 func (h *Hub) broadcast(raw []byte) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -139,7 +153,7 @@ func (h *Hub) writePump(c *client) {
 	}
 }
 
-func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request, snapshotJSON func() []byte, modelSnapshotJSON func() []byte) {
+func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request, snapshotJSON func() []byte, modelSnapshotJSON func() []byte, ffmpegSnapshotJSON func() []byte) {
 	conn, err := up.Upgrade(w, r, nil)
 	if err != nil {
 		return
@@ -147,9 +161,9 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request, snapshotJSON func(
 	c := &client{conn: conn, send: make(chan []byte, 64)}
 	h.register(c)
 	go h.writePump(c)
-	// 连接建立即补发非终态任务与在途模型快照,防漏消息(WS 断连期间的事件由
-	// 重连后的快照自愈,前端缓存以此对齐,无需轮询兜底)
-	for _, snap := range [][]byte{snapshotJSON(), modelSnapshotJSON()} {
+	// 连接建立即补发非终态任务、在途模型与在途 FFmpeg 下载快照,防漏消息(WS 断连
+	// 期间的事件由重连后的快照自愈,前端缓存以此对齐,无需轮询兜底)
+	for _, snap := range [][]byte{snapshotJSON(), modelSnapshotJSON(), ffmpegSnapshotJSON()} {
 		if snap != nil {
 			c.send <- snap
 		}
@@ -181,5 +195,5 @@ func (s *Server) wsProgress(c *gin.Context) {
 	if p.IsAdmin() {
 		uid = "" // admin 快照收全量（含无主历史任务）
 	}
-	s.hub.serveWS(c.Writer, c.Request, func() []byte { return s.snapshotJSONFor(uid) }, s.modelsSnapshotJSON)
+	s.hub.serveWS(c.Writer, c.Request, func() []byte { return s.snapshotJSONFor(uid) }, s.modelsSnapshotJSON, s.ffmpegSnapshotJSON)
 }

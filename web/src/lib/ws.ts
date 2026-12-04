@@ -10,7 +10,16 @@ export interface ModelEventState {
 }
 
 export interface TaskEvent {
-  type: "progress" | "done" | "error" | "canceled" | "task.snapshot" | "model" | "model.snapshot";
+  type:
+    | "progress"
+    | "done"
+    | "error"
+    | "canceled"
+    | "task.snapshot"
+    | "model"
+    | "model.snapshot"
+    | "ffmpeg"
+    | "ffmpeg.snapshot";
   task_id?: string;
   provider?: string;
   tool?: string;
@@ -24,6 +33,13 @@ export interface TaskEvent {
   downloaded_bytes?: number;
   total_bytes?: number;
   models?: ModelEventState[];
+  // ffmpeg 事件:托管下载进度(字段与 model 事件同形);ffmpeg.snapshot:在途下载快照
+  download?: {
+    status: "idle" | "downloading" | "verifying" | "failed";
+    downloaded_bytes: number;
+    total_bytes: number;
+    error?: string;
+  };
   // 仅 progress 事件携带的工具自定义展示数据（后端 task.Event.Detail，如播客对话流轮次）。
   detail?: { round_id?: number; speaker?: string; text?: string; rounds_done?: number; task_id?: string; poll?: number; status?: string; chunks?: number };
 }

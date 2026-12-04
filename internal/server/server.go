@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/yann0917/voxbox/internal/ffbin"
 	"github.com/yann0917/voxbox/internal/localmodel"
 	"github.com/yann0917/voxbox/internal/service"
 	"github.com/yann0917/voxbox/internal/store"
@@ -25,6 +26,11 @@ func New(svc *service.Service) *Server {
 	s := &Server{svc: svc, hub: NewHub(), desktop: os.Getenv("VOXBOX_DESKTOP") == "1"}
 	// 模型状态机 → WS:下载进度/状态迁移经 Hub 推送,前端 /api/models 免轮询
 	svc.LocalModels().SetNotifier(s.hub.NotifyModel)
+	// FFmpeg 托管下载 → WS + 解析缓存失效(下载终态后状态卡/横幅重查询即见新可用态)
+	svc.FFmpegDownloader().SetNotifier(func(p ffbin.Prog) {
+		s.hub.NotifyFFmpeg(p)
+		s.svc.InvalidateFFmpegCache()
+	})
 	s.newLiveEngine = s.defaultNewLiveEngine
 	return s
 }
@@ -65,5 +71,15 @@ func (s *Server) modelsSnapshotJSON() []byte {
 		return nil
 	}
 	raw, _ := json.Marshal(map[string]any{"type": "model.snapshot", "models": evs})
+	return raw
+}
+
+// ffmpegSnapshotJSON 返回在途 FFmpeg 下载快照(downloading/verifying;空返回 nil 不补发)。
+func (s *Server) ffmpegSnapshotJSON() []byte {
+	st := s.svc.FFmpegDownloader().State()
+	if st.Status != "downloading" && st.Status != "verifying" {
+		return nil
+	}
+	raw, _ := json.Marshal(map[string]any{"type": "ffmpeg.snapshot", "download": st})
 	return raw
 }

@@ -153,38 +153,9 @@ jobs:
         if: matrix.rust_target != ''
         run: rustup target add ${{ matrix.rust_target }}
 
-      # 内嵌 FFmpeg：mac 腿走抓取脚本（osxexperts 静态构建，哈希钉死在脚本内，
-      # 含 ad-hoc 签名）；Windows 腿的 BtbN zip 由下方 PowerShell 步骤处理。
-      - name: Fetch embedded FFmpeg（macOS）
-        if: runner.os != 'Windows'
-        run: bash desktop/fetch-ffmpeg.sh ${{ matrix.triple }}
-
-      - name: Fetch embedded FFmpeg（Windows：zip 哈希校验 + 提取）
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          # 自托管中转（上游 BtbN/FFmpeg-Builds 滚动删除旧 release，曾三次致 CI 404）。
-          # 升级 FFmpeg：跑 desktop/publish-ffmpeg.sh 上传新版本 → 重钉这里与
-          # fetch-ffmpeg.sh 的哈希（人工审计点）。
-          FF_ZIP_URL: "https://github.com/yann0917/voxbox/releases/download/ffmpeg-static-deps/ffmpeg-n8.1.3-35-gf1acb0a266-win64-gpl-8.1.zip"
-          FF_ZIP_SHA256: "5e50099d2ad086f193889452e98bce6f5ece36e852b2390769707c3afa39659b"
-        run: |
-          $ErrorActionPreference = "Stop"
-          $bin = "desktop/src-tauri/binaries"
-          New-Item -ItemType Directory -Force $bin | Out-Null
-          $zip = Join-Path $env:RUNNER_TEMP "ffmpeg-win64.zip"
-          Invoke-WebRequest -Uri $env:FF_ZIP_URL -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $env:FF_ZIP_SHA256) {
-            throw "FFmpeg zip 哈希不符：BtbN 资产可能已变更，需重钉 desktop-release.yml 的 URL/SHA256"
-          }
-          $tmp = Join-Path $env:RUNNER_TEMP "ffmpeg-extract"
-          Expand-Archive -Path $zip -DestinationPath $tmp -Force
-          foreach ($name in @("ffmpeg", "ffprobe")) {
-            $src = Get-ChildItem $tmp -Recurse -Filter "$name.exe" | Select-Object -First 1
-            if (-not $src) { throw "zip 内未找到 $name.exe" }
-            Copy-Item $src.FullName "$bin/$name-${{ matrix.triple }}.exe" -Force
-            Write-Host "已放置 $name-${{ matrix.triple }}.exe"
-          }
+      # FFmpeg 不随包内嵌（安装包瘦身）：运行期 Go 侧解析本地安装 / 设置页一键下载
+      # （internal/ffbin，下载源为本仓库 Release ffmpeg-static-deps，钉值见
+      # desktop/ffmpeg-deps.env 与 desktop/publish-ffmpeg.sh）。
 
       - uses: Swatinem/rust-cache@v2
         with:

@@ -28,13 +28,13 @@ var lookPath = func(name string) error {
 	return err
 }
 
-// ensureFFmpeg 检查 ffmpeg/ffprobe 可用性，缺失时给出安装指引。
+// ensureFFmpeg 检查 ffmpeg/ffprobe 可用性，缺失时给出可操作的指引。
 func ensureFFmpeg() error {
 	if err := lookPath("ffmpeg"); err != nil {
-		return fmt.Errorf("服务器未安装 ffmpeg，音频剪辑功能不可用（请先安装：macOS brew install ffmpeg / Debian apt install ffmpeg）")
+		return fmt.Errorf("未找到 ffmpeg，音频剪辑功能不可用：可在「设置 → 本地环境」一键下载，或安装后将其所在目录填入 FFmpeg 自定义路径")
 	}
 	if err := lookPath("ffprobe"); err != nil {
-		return fmt.Errorf("服务器未安装 ffprobe（随 ffmpeg 附带），无法探测音频信息")
+		return fmt.Errorf("未找到 ffprobe（随 ffmpeg 一同安装），无法探测音频信息：请补全 FFmpeg 安装后在「设置 → 本地环境」确认状态")
 	}
 	return nil
 }

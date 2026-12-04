@@ -33,6 +33,7 @@ import type { Artifact, TaskDetail } from "../../lib/types";
 import { Button, Card, EmptyState, Field, Input, Modal, PageHeader, ProgressBar, Tabs, Textarea, useToast } from "../../ui";
 import { FlowCanvas, type NodeBadge } from "./FlowCanvas";
 import { NodeParamDrawer } from "./NodeParamDrawer";
+import FFmpegGate from "../FFmpegGate";
 
 type ListView = "templates" | "mine" | "runs";
 
@@ -165,6 +166,7 @@ function FlowLists({
           </Button>
         }
       />
+      <FFmpegGate />
       <Tabs
         items={[
           { value: "templates", label: "模板库" },

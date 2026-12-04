@@ -86,7 +86,7 @@ func ensureStemMP3(ctx context.Context, src string) (finalPath, format string, t
 	finalPath, format = src, ext
 
 	if err := ffmpegLookPath(); err != nil {
-		return finalPath, format, false, 0, "服务器未安装 ffmpeg/ffprobe，保留 WAV 产物"
+		return finalPath, format, false, 0, "未找到 ffmpeg/ffprobe，保留 WAV 产物（可在「设置 → 本地环境」一键下载后重试转码）"
 	}
 	codec, bitrate, err := probeAudio(ctx, src)
 	if err != nil {

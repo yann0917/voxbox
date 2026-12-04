@@ -88,6 +88,18 @@ func (s *Server) Handler() http.Handler {
 		settingsAdmin.POST("/test-connection", s.testConnection)
 	}
 
+	// FFmpeg 运行期状态与托管下载：状态查询登录即可（各页横幅共用），写入仅 admin
+	ffmpeg := api.Group("/ffmpeg")
+	{
+		ffmpeg.GET("", s.getFFmpeg)
+	}
+	ffmpegAdmin := api.Group("/ffmpeg", s.requireAdmin())
+	{
+		ffmpegAdmin.PUT("", s.putFFmpeg)
+		ffmpegAdmin.POST("/download", s.startFFmpegDownload)
+		ffmpegAdmin.POST("/stop", s.stopFFmpegDownload)
+	}
+
 	// 发音词典（TTS 合成前读音替换）：读/试听登录即可，增删改沿设置页口径仅 admin
 	pron := api.Group("/pronunciation")
 	{
