@@ -139,9 +139,90 @@ var basePathOnce sync.Once
 
 var basePath string
 
+// 可注入能力探测（测试替换）：探测目标二进制是否带 subtitles 滤镜（libass）。
+// 烧录是唯一有编译选项依赖的功能，其他剪辑能力各构建无差别——用它做候选择优
+// 的判据，多套 FFmpeg 共存时自动避开精简构建。
+var probeSubtitles = defaultProbeSubtitles
+
+func defaultProbeSubtitles(path string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, path, "-hide_banner", "-filters").Output()
+	return err == nil && strings.Contains(string(out), " subtitles")
+}
+
+// ffCandidate 一个候选目录及其内定位到的二进制。
+type ffCandidate struct {
+	dir, ff, fp string
+}
+
+// optGlobPatternsFn 可注入：brew「未链接 keg」的 opt 目录通配（ffmpeg-full 等完整
+// 构建装在这里而不在 /opt/homebrew/bin，PATH 与常规目录都探测不到）。
+var optGlobPatternsFn = optGlobPatterns
+
+func optGlobPatterns() []string {
+	if runtime.GOOS != "darwin" {
+		return nil
+	}
+	return []string{"/opt/homebrew/opt/*/bin", "/usr/local/opt/*/bin"}
+}
+
+// autoCandidates 自动解析的候选集（有序）：系统 PATH → 常见安装位置 → brew opt
+// 目录（glob 展开）→ 应用托管目录。同目录去重；目录内无 ffmpeg 的直接跳过。
+func autoCandidates(managed string) []ffCandidate {
+	out := make([]ffCandidate, 0, 4)
+	seen := map[string]bool{}
+	add := func(dir string) {
+		if dir == "" || seen[dir] {
+			return
+		}
+		ff := findInDir(dir, "ffmpeg")
+		if ff == "" {
+			return
+		}
+		seen[dir] = true
+		fp := findInDir(dir, "ffprobe")
+		if fp == "" {
+			// 个别发行版 ffmpeg/ffprobe 拆包，目录内没有再回落 PATH
+			fp, _ = lookPath(binName("ffprobe"))
+		}
+		out = append(out, ffCandidate{dir: dir, ff: ff, fp: fp})
+	}
+	if p, err := lookPath(binName("ffmpeg")); err == nil {
+		add(filepath.Dir(p))
+	}
+	for _, d := range knownDirsFn() {
+		add(d)
+	}
+	for _, pat := range optGlobPatternsFn() {
+		if matches, err := filepath.Glob(pat); err == nil {
+			for _, d := range matches {
+				add(d)
+			}
+		}
+	}
+	add(managed)
+	return out
+}
+
+// pickCapable 候选择优：第一个带 subtitles 滤镜的候选胜出（顺序即优先级）；
+// 全都不带时按顺序取第一个（保持「能用就好」的兜底）。
+func pickCapable(cands []ffCandidate) *ffCandidate {
+	if len(cands) == 0 {
+		return nil
+	}
+	for i := range cands {
+		if probeSubtitles(cands[i].ff) {
+			return &cands[i]
+		}
+	}
+	return &cands[0]
+}
+
 // Apply 解析并生效：按链找到 FFmpeg 后把命中目录前置进进程 PATH（全部既有
-// exec.LookPath 调用点零改动命中）；找不到则恢复原始 PATH。每次全量重探测，
-// 调用方（service 层）负责短 TTL 缓存。
+// exec.LookPath 调用点零改动命中）；找不到则恢复原始 PATH。自动解析按能力择优
+// （见 probeSubtitles）；自定义目录是用户显式选择，不做择优直接采用。每次全量
+// 重探测，调用方（service 层）负责短 TTL 缓存。
 func Apply(cfg Config) Info {
 	basePathOnce.Do(func() { basePath = os.Getenv(pathEnvKey()) })
 	managed := ManagedDir(cfg.DataDir)
@@ -160,24 +241,12 @@ func Apply(cfg Config) Info {
 		ff = findInDir(dir, "ffmpeg")
 		fp = findInDir(dir, "ffprobe")
 	default:
-		if p, err := lookPath(binName("ffmpeg")); err == nil {
-			dir, source = filepath.Dir(p), SourceSystem
-			ff = p
-			fp, _ = lookPath(binName("ffprobe"))
-		} else {
-			for _, d := range knownDirsFn() {
-				if p := findInDir(d, "ffmpeg"); p != "" {
-					dir, source = d, SourceSystem
-					ff = p
-					fp = findInDir(d, "ffprobe")
-					break
-				}
+		if pick := pickCapable(autoCandidates(managed)); pick != nil {
+			dir, ff, fp = pick.dir, pick.ff, pick.fp
+			source = SourceSystem
+			if dir == managed {
+				source = SourceManaged
 			}
-		}
-		if ff == "" && dirHasFFmpeg(managed) {
-			dir, source = managed, SourceManaged
-			ff = findInDir(managed, "ffmpeg")
-			fp = findInDir(managed, "ffprobe")
 		}
 	}
 

@@ -6,18 +6,25 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
 // testProbe 注入探测点并返回还原函数：dirs=常见安装位置（测试内指向临时目录），
-// version=版本探测的固定返回值。
+// version=版本探测的固定返回值。能力探测默认全不可用（保持「按顺序取第一个」的既有预期）。
 func testProbe(t *testing.T, dirs []string, version string) func() {
 	t.Helper()
 	oldLook, oldVer, oldKnown := lookPath, runVersion, knownDirsFn
+	oldProbe, oldGlob := probeSubtitles, optGlobPatternsFn
 	lookPath = func(name string) (string, error) { return "", exec.ErrNotFound }
 	runVersion = func(string) (string, error) { return version, nil }
 	knownDirsFn = func() []string { return dirs }
-	return func() { lookPath, runVersion, knownDirsFn = oldLook, oldVer, oldKnown }
+	probeSubtitles = func(string) bool { return false }
+	optGlobPatternsFn = func() []string { return nil }
+	return func() {
+		lookPath, runVersion, knownDirsFn = oldLook, oldVer, oldKnown
+		probeSubtitles, optGlobPatternsFn = oldProbe, oldGlob
+	}
 }
 
 // mkBin 在 dir 下造空可执行文件（探测只看存在性）。
@@ -108,6 +115,69 @@ func TestInjectRestoresBase(t *testing.T) {
 	}
 	if got[0] != managed {
 		t.Fatalf("托管目录应排首位，got %v", got)
+	}
+}
+
+func TestApplyPrefersCapable(t *testing.T) {
+	restore := testProbe(t, nil, "9.1")
+	defer restore()
+
+	root := t.TempDir()
+	coreBin := filepath.Join(root, "core", "bin")
+	fullBin := filepath.Join(root, "opt", "ffmpeg-full", "bin")
+	mkBin(t, coreBin, "ffmpeg", "ffprobe")
+	mkBin(t, fullBin, "ffmpeg", "ffprobe")
+
+	// PATH 命中精简版（core），opt glob 命中完整版（full）；只有 full 带 subtitles 滤镜
+	oldLook, oldGlob, oldProbe := lookPath, optGlobPatternsFn, probeSubtitles
+	lookPath = func(name string) (string, error) {
+		if name == binName("ffmpeg") {
+			return filepath.Join(coreBin, binName("ffmpeg")), nil
+		}
+		return "", exec.ErrNotFound
+	}
+	optGlobPatternsFn = func() []string { return []string{filepath.Join(root, "opt", "*", "bin")} }
+	probeSubtitles = func(path string) bool { return strings.HasPrefix(path, fullBin) }
+	defer func() { lookPath, optGlobPatternsFn, probeSubtitles = oldLook, oldGlob, oldProbe }()
+
+	info := Apply(Config{DataDir: filepath.Join(root, "data")})
+	if info.Status != StatusOK || info.Dir != fullBin || info.Source != SourceSystem {
+		t.Fatalf("应择优完整版目录，got %s/%s/%s", info.Status, info.Source, info.Dir)
+	}
+	if got := filepath.SplitList(os.Getenv(pathEnvKey())); len(got) == 0 || got[0] != fullBin {
+		t.Fatalf("完整版目录应前置进 PATH，got %v", got)
+	}
+
+	// 全部候选都不带滤镜 → 按顺序取第一个（PATH 命中的 core）
+	probeSubtitles = func(string) bool { return false }
+	info = Apply(Config{DataDir: filepath.Join(root, "data")})
+	if info.Dir != coreBin {
+		t.Fatalf("无可用滤镜时应取第一个候选，got %s", info.Dir)
+	}
+}
+
+func TestApplyManagedPrefersCapableOverSystem(t *testing.T) {
+	restore := testProbe(t, nil, "v")
+	defer restore()
+	root := t.TempDir()
+	coreBin := filepath.Join(root, "core", "bin")
+	mkBin(t, coreBin, "ffmpeg", "ffprobe")
+	managed := ManagedDir(filepath.Join(root, "data"))
+	mkBin(t, managed, "ffmpeg", "ffprobe")
+
+	oldLook, oldProbe := lookPath, probeSubtitles
+	lookPath = func(name string) (string, error) {
+		if name == binName("ffmpeg") {
+			return filepath.Join(coreBin, binName("ffmpeg")), nil
+		}
+		return "", exec.ErrNotFound
+	}
+	probeSubtitles = func(path string) bool { return strings.HasPrefix(path, managed) }
+	defer func() { lookPath, probeSubtitles = oldLook, oldProbe }()
+
+	info := Apply(Config{DataDir: filepath.Join(root, "data")})
+	if info.Dir != managed || info.Source != SourceManaged {
+		t.Fatalf("托管目录带滤镜时应胜过精简系统安装，got %s/%s", info.Dir, info.Source)
 	}
 }
 
