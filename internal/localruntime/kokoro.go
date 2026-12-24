@@ -1,8 +1,9 @@
 package localruntime
 
 // Kokoro TTS:sherpa-onnx-offline-tts 一次性子进程(kokoro 家族专属,与 audiocpp
-// 常驻 server 互不影响)。v1.13.8 真机实测参数面:--kokoro-model/voices/tokens/
-// data-dir/lexicon + --tts-rule-fsts;dict 目录该版本不消费(中文走 lexicon),不解包。
+// 常驻 server 互不影响)。v2.0.4 真机实测参数面(v1.13.8 起未变):--kokoro-model/
+// voices/tokens/data-dir/lexicon + --tts-rule-fsts;dict 目录该版本不消费(中文走
+// lexicon),不解包。
 
 import (
 	"context"

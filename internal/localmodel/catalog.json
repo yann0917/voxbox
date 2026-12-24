@@ -4,38 +4,39 @@
     "kind": "engine",
     "name": "sherpa-onnx 引擎",
     "summary": "SenseVoice 本地语音识别运行时(ONNX,CPU)",
-    "size_bytes": 20314448,
+    "revision": "v2.0.4",
+    "size_bytes": 32212661,
     "requirements": { "device": "cpu" },
     "license": "Apache-2.0",
     "license_url": "https://github.com/k2-fsa/sherpa-onnx",
     "archive": "tar.bz2",
-    "archive_sha256": "b10e5c7e2c30ea03de9c442655d14860d9edc475c6251d58a8f5f06e913a1d56",
+    "archive_sha256": "c90764fa60b1a9df34e67e2770a41d1f55e7e412c0f8a38cf43415b5ab8e028e",
     "binaries": ["sherpa-onnx-offline"],
     "assets": {
       "darwin/arm64": {
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-osx-arm64-shared.tar.bz2",
-        "size_bytes": 20314448,
-        "sha256": "b10e5c7e2c30ea03de9c442655d14860d9edc475c6251d58a8f5f06e913a1d56"
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared.tar.bz2",
+        "size_bytes": 32212661,
+        "sha256": "c90764fa60b1a9df34e67e2770a41d1f55e7e412c0f8a38cf43415b5ab8e028e"
       },
       "darwin/amd64": {
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-osx-x64-shared.tar.bz2",
-        "size_bytes": 22846038,
-        "sha256": "54aad64acee9d2d596535a6080d6f22602a720af5460e1d50461b1e1b06bee40"
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared.tar.bz2",
+        "size_bytes": 36139889,
+        "sha256": "c4b5c47486516affccd26200e14dd0c4553fee1e8239bce901dac4e9948d7bf5"
       },
       "windows/amd64": {
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-win-x64-shared-MT-Release.tar.bz2",
-        "size_bytes": 24805859,
-        "sha256": "6dffdc715a4465b989446a6105265d2cb345e7101591a17d35534b6758f6e8df"
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release.tar.bz2",
+        "size_bytes": 33731595,
+        "sha256": "111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc"
       },
       "linux/amd64": {
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-linux-x64-shared.tar.bz2",
-        "size_bytes": 28156791,
-        "sha256": "c0bdb7907d3a74bba1d55d22bf4d9fa75586cf1530614ebe88a27b9118e015c4"
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared.tar.bz2",
+        "size_bytes": 45551496,
+        "sha256": "941e4d2617bd6cc7a57c0b5db13d1066cecaf1972c500e885bbfd754d441f4d0"
       },
       "linux/arm64": {
-        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-linux-aarch64-shared-cpu.tar.bz2",
-        "size_bytes": 28091778,
-        "sha256": "4e3734f82bc1379fd91f219f5869c7e9d03b7a4f7561907d8abca4849c51a789"
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu.tar.bz2",
+        "size_bytes": 43867763,
+        "sha256": "e17a7c8a8871863f7d6ea5521d33b1ac9700dbf5ee131772834fbe17a1eced4e"
       }
     }
   },
@@ -44,34 +45,34 @@
     "kind": "engine",
     "name": "audio.cpp 引擎",
     "summary": "Qwen3-TTS 本地合成与 R2T2 本地识别运行时(macOS Metal / CPU)",
-    "revision": "v0.9.5",
-    "size_bytes": 38669821,
+    "revision": "v0.9.9",
+    "size_bytes": 46786811,
     "requirements": { "device": "metal" },
     "license": "MIT",
     "license_url": "https://github.com/0xShug0/audio.cpp",
     "archive": "tar.gz",
-    "archive_sha256": "286e4e266212b2cd4012418268f4f972440bdd984cf5decfe6b427b543ccb5fd",
+    "archive_sha256": "bf02f66333e74a22cf30423e9780e4a00f6de9c61ca3236073895c3ef4098e25",
     "binaries": ["audiocpp_server", "audiocpp_cli"],
     "assets": {
       "darwin/arm64": {
-        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-macos-arm64-metal.tar.gz",
-        "size_bytes": 38669821,
-        "sha256": "286e4e266212b2cd4012418268f4f972440bdd984cf5decfe6b427b543ccb5fd"
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-macos-arm64-metal.tar.gz",
+        "size_bytes": 46786811,
+        "sha256": "bf02f66333e74a22cf30423e9780e4a00f6de9c61ca3236073895c3ef4098e25"
       },
       "darwin/amd64": {
-        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-macos-x64-metal.tar.gz",
-        "size_bytes": 41188439,
-        "sha256": "f20abf2f90fc044c4e87274e2b19b167621bbc687b7434f631d606687b4ab10d"
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-macos-x64-cpu.tar.gz",
+        "size_bytes": 49718387,
+        "sha256": "41bcd24b96cfc76e8e7fbe3622cbae846008826d15da76f737f89adffda185fc"
       },
       "windows/amd64": {
-        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-windows-x64-cpu-portable.zip",
-        "size_bytes": 33663926,
-        "sha256": "9f470c3b254205d044e91e84d609424f528734cd06b74968ab0e4868a30b839a"
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-windows-x64-cpu-portable.zip",
+        "size_bytes": 42075187,
+        "sha256": "ff5bd6f59d5ab11b765f0b1253df74da63b4edf153845d68064ddfa2decc410f"
       },
       "linux/amd64": {
-        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-ubuntu-x64-cpu-portable.tar.gz",
-        "size_bytes": 72971964,
-        "sha256": "4e413b1d4ebfd322f56bb79d9b967034fd0948d820f99734def01635402f6e75"
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-ubuntu-x64-cpu-portable.tar.gz",
+        "size_bytes": 81688095,
+        "sha256": "a5bd44b4b24f59fd2ad04f9ae9910c53ed6212cfda90ccdf045bad4fc2ad388f"
       }
     }
   },

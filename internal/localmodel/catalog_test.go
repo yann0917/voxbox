@@ -519,21 +519,19 @@ func TestEmbeddedCatalogR2T2(t *testing.T) {
 	t.Fatal("内嵌目录缺少 r2t2-q8_0 条目")
 }
 
-// TestEmbeddedCatalogAudiocppV095 落实引擎提版留档:audiocpp 引擎 revision 显式记为
-// v0.9.5(v0.9.2→v0.9.5,提版驱动旧安装判为未安装并引导重下 37MB),资产 URL 指向
-// v0.9.5 release,四平台资产 sha256 均为本机对整包实测(linux 维持 portable 版)。
-// v0.9.5 真机回归(2026-11-18,metal):qwen3 预置(legacy speaker 大小写/下划线兼容
-// voice_id enum)/克隆(x_vector_only 两分支)、voxcpm2 直读/克隆、chatterbox clon、
-// r2t2 转写(text 热词+timing 三键)、live 流式(delta/done/[DONE])全通。
-// 注意:qwen3_tts 的 speaker 选项已改名 voice_id(enum 小写),legacy speaker 仍被
-// server 接受,voxbox 无需改 wire。
-func TestEmbeddedCatalogAudiocppV095(t *testing.T) {
+// TestEmbeddedCatalogAudiocppV099 落实引擎提版留档:audiocpp 引擎 revision 显式记为
+// v0.9.9(v0.9.5→v0.9.9,提版驱动旧安装判为可更新并引导重下 46MB),资产 URL 指向
+// v0.9.9 release,四平台资产 sha256 均为本机对整包实测(linux 维持 portable 版)。
+// 上游 v0.9.6 起 macOS x64 不再出 metal 构建只剩 cpu,darwin/amd64 资产随之换 cpu 包。
+// v0.9.9 真机回归(2026-12-24,metal,经 serve 全链路):voxcpm2 直读合成、r2t2
+// 转写闭环逐字吻合;sherpa-onnx 同批提 v2.0.4(kokoro TTS + sensevoice 转写)全通。
+func TestEmbeddedCatalogAudiocppV099(t *testing.T) {
 	for _, e := range catalog {
 		if e.ID != "audiocpp" || e.Kind != "engine" {
 			continue
 		}
-		if e.Revision != "v0.9.5" {
-			t.Errorf("audiocpp 引擎 revision 应为 v0.9.5(提版驱动旧安装重装),实际 %q", e.Revision)
+		if e.Revision != "v0.9.9" {
+			t.Errorf("audiocpp 引擎 revision 应为 v0.9.9(提版驱动旧安装重装),实际 %q", e.Revision)
 		}
 		if len(e.Assets) != 4 {
 			t.Fatalf("audiocpp 应声明 4 个平台资产(darwin arm64/amd64 + windows amd64 + linux amd64),实际 %d", len(e.Assets))
@@ -544,20 +542,20 @@ func TestEmbeddedCatalogAudiocppV095(t *testing.T) {
 			sha  string
 		}{
 			"darwin/arm64": {
-				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-macos-arm64-metal.tar.gz",
-				38669821, "286e4e266212b2cd4012418268f4f972440bdd984cf5decfe6b427b543ccb5fd",
+				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-macos-arm64-metal.tar.gz",
+				46786811, "bf02f66333e74a22cf30423e9780e4a00f6de9c61ca3236073895c3ef4098e25",
 			},
 			"darwin/amd64": {
-				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-macos-x64-metal.tar.gz",
-				41188439, "f20abf2f90fc044c4e87274e2b19b167621bbc687b7434f631d606687b4ab10d",
+				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-macos-x64-cpu.tar.gz",
+				49718387, "41bcd24b96cfc76e8e7fbe3622cbae846008826d15da76f737f89adffda185fc",
 			},
 			"windows/amd64": {
-				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-windows-x64-cpu-portable.zip",
-				33663926, "9f470c3b254205d044e91e84d609424f528734cd06b74968ab0e4868a30b839a",
+				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-windows-x64-cpu-portable.zip",
+				42075187, "ff5bd6f59d5ab11b765f0b1253df74da63b4edf153845d68064ddfa2decc410f",
 			},
 			"linux/amd64": {
-				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-bin-ubuntu-x64-cpu-portable.tar.gz",
-				72971964, "4e413b1d4ebfd322f56bb79d9b967034fd0948d820f99734def01635402f6e75",
+				"https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-ubuntu-x64-cpu-portable.tar.gz",
+				81688095, "a5bd44b4b24f59fd2ad04f9ae9910c53ed6212cfda90ccdf045bad4fc2ad388f",
 			},
 		}
 		for plat, w := range want {
@@ -570,8 +568,8 @@ func TestEmbeddedCatalogAudiocppV095(t *testing.T) {
 				t.Errorf("audiocpp 平台 %s 资产与实测不符: %+v", plat, a)
 			}
 		}
-		if e.SizeBytes != 38669821 {
-			t.Errorf("audiocpp size_bytes 应为本机平台(darwin/arm64)资产实测 38669821,实际 %d", e.SizeBytes)
+		if e.SizeBytes != 46786811 {
+			t.Errorf("audiocpp size_bytes 应为本机平台(darwin/arm64)资产实测 46786811,实际 %d", e.SizeBytes)
 		}
 		return
 	}

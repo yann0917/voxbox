@@ -2,6 +2,7 @@ package localruntime
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -136,7 +137,12 @@ func TestKokoroTTS(t *testing.T) {
 	if err := os.Rename(bin, pkgBin); err != nil {
 		t.Fatal(err)
 	}
-	mf := `{"id":"sherpa-onnx","revision":"master","binary":"pkg/sherpa-onnx-v1.13.8/bin/sherpa-onnx-offline","completed_at":"2026-01-01T00:00:00Z"}`
+	// revision 取目录条目实测值:提版只改 catalog.json,本用例不跟着改
+	e, ok := models.GetEntry("sherpa-onnx")
+	if !ok {
+		t.Fatal("目录缺 sherpa-onnx 条目")
+	}
+	mf := fmt.Sprintf(`{"id":"sherpa-onnx","revision":%q,"binary":"pkg/sherpa-onnx/bin/sherpa-onnx-offline","completed_at":"2026-01-01T00:00:00Z"}`, e.Revision)
 	if err := os.WriteFile(filepath.Join(dataDir, "engines", "sherpa-onnx", "manifest.json"), []byte(mf), 0o644); err != nil {
 		t.Fatal(err)
 	}
